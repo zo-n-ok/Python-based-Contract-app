@@ -1,0 +1,111 @@
+<!-- JONOK -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact Management System</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; }
+        .container { max-width: 1000px; margin: 0 auto; background: white; border-radius: 15px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); padding: 40px; }
+        h1 { color: #667eea; text-align: center; margin-bottom: 30px; font-size: 2.5em; font-weight: 600; }
+        .section { background: #f8f9fa; padding: 25px; border-radius: 10px; margin-bottom: 25px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        h3 { color: #495057; margin-bottom: 15px; font-size: 1.3em; border-left: 4px solid #667eea; padding-left: 15px; }
+        
+        /* Forms & Inputs */
+        .search-form, .add-form { display: flex; gap: 10px; flex-wrap: wrap; }
+        .add-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
+        input { flex: 1; padding: 12px 15px; border: 2px solid #e9ecef; border-radius: 8px; font-size: 14px; transition: all 0.3s; }
+        input:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1); }
+        
+        /* Buttons */
+        button, .btn { padding: 12px 25px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: all 0.3s; text-decoration: none; display: inline-block; text-align: center; font-size: 14px; }
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3); }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4); }
+        .btn-gray { background: #6c757d; color: white; }
+        .btn-edit { background: #ffc107; color: #212529; padding: 6px 15px; font-size: 12px; }
+        .btn-delete { background: #dc3545; color: white; padding: 6px 15px; font-size: 12px; }
+        
+        /* Sorting Pills */
+        .sort-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; font-size: 14px; color: #666; }
+        .sort-pill { text-decoration: none; padding: 5px 15px; border-radius: 20px; background: #eee; color: #666; transition: 0.3s; }
+        .sort-pill.active { background: #667eea; color: white; }
+
+        /* Table */
+        table { width: 100%; border-collapse: collapse; background: white; border-radius: 10px; overflow: hidden; margin-top: 10px; }
+        th { background: #f1f3f5; color: #495057; padding: 15px; text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; }
+        td { padding: 15px; border-bottom: 1px solid #e9ecef; color: #495057; font-size: 14px; }
+        tr:hover { background-color: #f8f9fa; }
+        .timestamp { font-size: 11px; color: #adb5bd; display: block; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📇 Contact Management</h1>
+
+        <div class="section">
+            <h3>➕ Add New Contact</h3>
+            <form action="/add" method="post" class="add-form">
+                <input type="text" name="first_name" placeholder="First Name" required>
+                <input type="text" name="last_name" placeholder="Last Name (Optional)">
+                <input type="text" name="phone" placeholder="Phone Number" required>
+                <input type="email" name="email" placeholder="Email Address (Optional)">
+                <button type="submit" class="btn-primary" style="grid-column: 1/-1">Save Contact</button>
+            </form>
+        </div>
+
+        <div class="section">
+            <h3>🔍 Search & Filter</h3>
+            <form action="/" method="get" class="search-form">
+                <input type="text" name="search" placeholder="Search by name, phone..." value="{{ request.args.get('search', '') }}">
+                <input type="hidden" name="sort" value="{{ current_sort }}">
+                <button type="submit" class="btn-primary">Search</button>
+                <a href="/" class="btn btn-gray">Reset</a>
+            </form>
+        </div>
+
+        <div class="section">
+            <div class="sort-toolbar">
+                <span>Sort by:</span>
+                <a href="/?sort=created_at&search={{ request.args.get('search','') }}" class="sort-pill {{'active' if current_sort=='created_at'}}">Time</a>
+                <a href="/?sort=first_name&search={{ request.args.get('search','') }}" class="sort-pill {{'active' if current_sort=='first_name'}}">First Name</a>
+                <a href="/?sort=last_name&search={{ request.args.get('search','') }}" class="sort-pill {{'active' if current_sort=='last_name'}}">Last Name</a>
+            </div>
+
+            {% if contacts %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Contact Name</th>
+                        <th>Phone</th>
+                        <th>Email</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in contacts %}
+                    <tr>
+                        <td>
+                            <strong>{{ c.first_name }} {{ c.last_name }}</strong>
+                            <span class="timestamp">Added: {{ c.created_at }}</span>
+                        </td>
+                        <td>{{ c.phone }}</td>
+                        <td>{{ c.email if c.email else '--' }}</td>
+                        <td>
+                            <div style="display:flex; gap:5px;">
+                                <a href="/edit/{{ c.id }}" class="btn btn-edit">Edit</a>
+                                <a href="/delete/{{ c.id }}" class="btn btn-delete" onclick="return confirm('Delete this contact?')">Delete</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p style="text-align: center; color: #adb5bd; padding: 20px;">No contacts found.</p>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>
